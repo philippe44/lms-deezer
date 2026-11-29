@@ -174,7 +174,7 @@ sub search {
 
 		push @$items, {
 			name => cstring($client, 'PLUGIN_PODCAST'),
-			image => 'plugins/Deezer/html/podcast.png',
+			image => 'plugins/Deezer/html/podcast_MTL_svg_podcast.png',
 			type => 'outline',
 			items => _renderItems($client, $results->{SHOW}->{data}),
 		} if $results->{SHOW}->{count};
@@ -184,7 +184,7 @@ sub search {
 			my $episodes = _cacheEpisodeMetadata($results->{EPISODE}->{data});
 			push @$items, {
 				name => cstring($client, 'PLUGIN_DEEZER_EPISODES'),
-				image => 'plugins/Deezer/html/rss.png',
+				image => 'plugins/Deezer/html/rss_MTL_icon_rss_feed.png',
 				type => 'outline',
 				items => [ map { Plugins::Deezer::Plugin::renderItem($client, $_)} @$episodes ],
 			};

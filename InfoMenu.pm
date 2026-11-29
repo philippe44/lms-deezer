@@ -116,13 +116,13 @@ sub trackInfoMenu {
 				type => 'link',
 				name => cstring($client, 'PLUGIN_DEEZER_DISLIKE_TITLE'),
 				url => \&dislikeItem,
-				image => 'plugins/Deezer/html/dislike.png',
+				image => 'plugins/Deezer/html/dislike_MTL_icon_thumb_down.png',
 				passthrough => [ { type => 'track', id => $id } ],
 			},{
 				type => 'link',
 				name => cstring($client, 'PLUGIN_DEEZER_DISLIKE_ARTIST'),
 				url => \&dislikeItem,
-				image => 'plugins/Deezer/html/dislike.png',
+				image => 'plugins/Deezer/html/dislike_MTL_icon_thumb_down.png',
 				passthrough => [ { type => 'artist', id => $id } ],
 			} );
 		}

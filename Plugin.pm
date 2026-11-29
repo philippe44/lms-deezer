@@ -283,12 +283,12 @@ sub handleFeed {
 		url => \&Plugins::Deezer::Custom::getWebItems,
 	},{
 		name => cstring($client, 'PLUGIN_DEEZER_FLOW'),
-		image => 'plugins/Deezer/html/flow.png',
+		image => 'plugins/Deezer/html/flow_MTL_icon_auto_awesome.png',
 		play => 'deezer://user.flow',
 		type => 'outline',
 		items => [{
 			name => cstring($client, 'PLUGIN_DEEZER_FLOW'),
-			image => 'plugins/Deezer/html/flow.png',
+			image => 'plugins/Deezer/html/flow_MTL_icon_auto_awesome.png',
 			on_select => 'play',
 			type => 'audio',
 			url => 'deezer://user.flow',
@@ -307,7 +307,7 @@ sub handleFeed {
 			passthrough => [{ mode => 'moods' }],
 		},{
 			name => cstring($client, 'PLUGIN_DEEZER_FLOW_TOGGLE'),
-			image => 'plugins/Deezer/html/settings.png',
+			image => 'plugins/Deezer/html/settings_MTL_icon_settings.png',
 			type => 'link',
 			url => sub {
 				my ($client, $cb) = @_;
@@ -352,13 +352,13 @@ sub handleFeed {
 			passthrough => [{ type => 'artists' }],
 		# },{
 			# name => cstring($client, 'PODCASTS'),
-			# image => 'plugins/Deezer/html/podcast.png',
+			# image => 'plugins/Deezer/html/podcast_MTL_svg_podcast.png',
 			# type => 'link',
 			# url => \&getFavorites,
 			# passthrough => [{ type => 'podcasts' }],
 		},{
 			name => cstring($client, 'PLUGIN_DEEZER_PERSONAL'),
-			image => 'plugins/Deezer/html/personal.png',
+			image => 'plugins/Deezer/html/personal_MTL_icon_person_outline.png',
 			type  => 'link',
 			url   => \&getPersonal,
 		} ]		
@@ -369,18 +369,18 @@ sub handleFeed {
 		url => \&getGenres,
 	},{
 		name => cstring($client, 'PLUGIN_DEEZER_SMART_RADIO'),
-		image => 'plugins/Deezer/html/smart_radio.png',
+		image => 'plugins/Deezer/html/smart_radio_MTL_svg_stream.png',
 		type => 'link',
 		url => \&getRadios,
 	},{
 		name => cstring($client, 'PLUGIN_DEEZER_CHART'),
-		image => 'plugins/Deezer/html/charts.png',
+		image => 'plugins/Deezer/html/charts_MTL_icon_bar_chart.png',
 		type => 'link',
 		url => \&getCompound,
 		passthrough => [{ path => 'chart' }],
 	},{
 		name => cstring($client, 'PLUGIN_PODCAST'),
-		image => 'plugins/Deezer/html/rss.png',
+		image => 'plugins/Deezer/html/rss_MTL_icon_rss_feed.png',
 		type  => 'link',
 		url   => \&getPodcasts,
 	},{
@@ -415,7 +415,7 @@ sub handleFeed {
 			name => cstring($client, 'PLUGIN_DEEZER_SMART_RADIO'),
 			type  => 'search',
 			url   => \&search,
-			# image => 'plugins/Deezer/html/smart_radio.png',
+			# image => 'plugins/Deezer/html/smart_radio_MTL_svg_stream.png',
 			passthrough => [{ type => 'radio' }],
 		},{
 			name => cstring($client, 'PLUGIN_PODCAST'),
@@ -425,7 +425,7 @@ sub handleFeed {
 		} ],
 	}, {
 		name => cstring($client, 'PLUGIN_DEEZER_HISTORY'),
-		image => 'plugins/Deezer/html/history.png',
+		image => 'plugins/Deezer/html/history_MTL_icon_history.png',
 		type  => 'link',
 		url   => \&getHistory,
 	} ];
@@ -938,7 +938,7 @@ sub _renderArtist {
 		favorites_icon => $image,
 		type => 'playlist',
 		url => \&getArtistTopTracks,
-		image => 'plugins/Deezer/html/charts.png',
+		image => 'plugins/Deezer/html/charts_MTL_icon_bar_chart.png',
 		passthrough => [{ id => $item->{id} }],
 	}, {
 		type => 'link',
@@ -957,7 +957,7 @@ sub _renderArtist {
 		type => 'audio',
 		play => "deezer://artist/$item->{id}/radio.dzr",
 		url => "deezer://artist/$item->{id}/radio.dzr",
-		image => 'plugins/Deezer/html/smart_radio.png',
+		image => 'plugins/Deezer/html/smart_radio_MTL_svg_stream.png',
 	}, {
 		type => 'link',
 		name => cstring($client, 'PLUGIN_DEEZER_RELATED'),
@@ -1020,7 +1020,7 @@ sub _renderCompound {
 		name => cstring($client, 'PLUGIN_PODCAST'),
 		items => _renderPodcasts($item->{podcasts}),
 		type  => 'outline',
-		image => 'plugins/Deezer/html/rss.png',
+		image => 'plugins/Deezer/html/rss_MTL_icon_rss_feed.png',
 	} if $item->{podcasts};
 
 	return $items;
@@ -1039,7 +1039,7 @@ sub _renderGenreMusic {
 		name => cstring($client, 'PLUGIN_DEEZER_SMART_RADIO'),
 		type  => 'link',
 		url   => \&getGenreItems,
-		image => 'plugins/Deezer/html/smart_radio.png',
+		image => 'plugins/Deezer/html/smart_radio_MTL_svg_stream.png',
 		passthrough => [ { id => $item->{id}, type => 'radios' } ],
 	} ];
 
