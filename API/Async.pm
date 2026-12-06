@@ -64,10 +64,10 @@ sub refreshArl {
 
 	main::INFOLOG && $log->is_info && $log->info("Refreshing Arl for user $userId");
 	Slim::Utils::Timers::killTimers($userId, \&refreshArl);
-	
+
 	__PACKAGE__->_ajax( sub {
 		my $result = shift;
-		
+
 		__PACKAGE__->_ajax( sub {
 			my $result = shift;
 
@@ -78,7 +78,7 @@ sub refreshArl {
 				$profile->{arl} = $contexts{$userId}->{arl} = $result->{results};
 				$prefs->set('accounts', $accounts);
 			}
-			
+
 			# (re)starting refresh timer
 			main::INFOLOG && $log->is_info && $log->info("Refreshed Arl for user $userId");
 			Slim::Utils::Timers::setTimer($userId, time() + 24 * 3600, \&refreshArl, $userId);
@@ -86,13 +86,13 @@ sub refreshArl {
 			method => 'user.getArl',
 			api_token => $result->{results}->{checkForm},
 			_cookies => { sid => $result->{results}->{SESSION_ID} },
-		} );	
+		} );
 	}, {
 		method => 'deezer.getUserData',
 		_cookies => { arl => $profile->{arl} },
 	} );
 }
-	
+
 sub new {
 	my ($class, $args) = @_;
 
@@ -140,7 +140,7 @@ sub search {
 
 sub gwSearch {
 	my ($self, $cb, $args) = @_;
-	
+
 	$self->gwCall( sub {
 		$cb->($_[0]->{results});
 	}, {
@@ -216,6 +216,36 @@ sub artistRelated {
 sub radioTracks {
 	my ($self, $cb, $path, $count) = @_;
 
+	# Si c'est un mix d'artiste : artist/12345/radio
+	if ($path =~ m{^artist/(\d+)/radio$}) {
+		my $artistId = $1;
+		return $self->gwCall( sub {
+			my $result = shift;
+			my $tracks = Plugins::Deezer::Custom::_cacheTrackMetadata($result->{results}->{data}) if $result && $result->{results};
+			$cb->($tracks || []);
+		}, {
+			method => 'radio.getArtistRadio',
+		}, {
+			art_id => $artistId,
+			user_id => $self->userId,
+		} );
+	}
+
+	# Si c'est un mix de titre : track/12345/radio
+	if ($path =~ m{^track/(\d+)/radio$}) {
+		my $trackId = $1;
+		return $self->gwCall( sub {
+			my $result = shift;
+			my $tracks = Plugins::Deezer::Custom::_cacheTrackMetadata($result->{results}->{data}) if $result && $result->{results};
+			$cb->($tracks || []);
+		}, {
+			method => 'song.getSearchTrackMix',
+		}, {
+			sng_id => $trackId,
+			start_with_input_track => 'false',
+		} );
+	}
+
 	$self->_get("/$path", sub {
 		my $radio = shift;
 		my $tracks = Plugins::Deezer::API->cacheTrackMetadata($radio->{data}) if $radio;
@@ -228,7 +258,7 @@ sub radioTracks {
 
 sub flowTracks {
 	my ($self, $cb, $params) = @_;
-	
+
 	my $content = {
 		user_id => $self->userId,
 		tuner => $params->{flow} ? 'discovery' : 'default',
@@ -237,7 +267,7 @@ sub flowTracks {
 	if ($params->{mode} =~ /genre|mood/ ) {
 		$content->{config_id} = ($params->{mode} eq 'genre' ?  'genre-' : '') . $params->{type};
 	}
-	
+
 	$self->gwCall( sub {
 		my ($result, $context) = @_;
 		my (@trackTokens, @trackIds);
@@ -247,7 +277,7 @@ sub flowTracks {
 		    push @trackTokens, $track->{TRACK_TOKEN};
     		push @trackIds,    $track->{SNG_ID};
 		}
-		
+
 		return $cb->() unless @trackTokens;
 
 		$self->_getProviders( $cb, $context->{license}, $params->{quality}, \@trackTokens, \@trackIds );
@@ -285,7 +315,7 @@ sub albumTracks {
 	# don't ask directly for tracks or album data will be missing
 	$self->album(sub {
 		my $album = shift;
-		
+
 		$self->_get("/album/$id/tracks", sub {
 			my $tracks = shift;
 			$tracks = $tracks->{data} if $tracks;
@@ -348,9 +378,9 @@ sub radios {
 
 sub history {
 	my ($self, $cb) = @_;
-	
-	main::INFOLOG && $log->is_info && $log->info("getting history songs");	
-	
+
+	main::INFOLOG && $log->is_info && $log->info("getting history songs");
+
 	$self->gwCall( sub {
 		my $history = shift->{results};
 		# TODO: this is upside-down, custom becomes main now...
@@ -400,9 +430,9 @@ sub personal {
 
 sub personal {
 	my ($self, $cb) = @_;
-	
-	main::INFOLOG && $log->is_info && $log->info("getting personal songs");	
-	
+
+	main::INFOLOG && $log->is_info && $log->info("getting personal songs");
+
 	$self->gwCall( sub {
 		my $personal = shift->{results};
 		# TODO: this is upside-down, custom becomes main now...
@@ -410,7 +440,7 @@ sub personal {
 		$cb->($tracks);
 	}, {
 		method => 'personal_song.getList',
-		_ttl => USER_CONTENT_TTL,		
+		_ttl => USER_CONTENT_TTL,
 	}, {
 		nb => MAX_LIMIT,
 		start => 0,
@@ -618,24 +648,24 @@ sub updateFavorite {
 
 	# make favorites as updated
 	$self->updatedFavorites("$type.s", 1);
-	
+
 	my $content;
 	my $method;
 
-	# do the necessary soup to make it accepted by the gw-light		
+	# do the necessary soup to make it accepted by the gw-light
 	if ($type =~ /album|artist/) {
-		my $verb = uc(substr($type, 0, 3)) . '_ID';			
-		$content->{$verb} = $id;			
-		$action = 'delete' unless $action eq 'add';			
-		$method = "$type.$action" . 'Favorite';			
-	} elsif ($type eq 'track') {	
+		my $verb = uc(substr($type, 0, 3)) . '_ID';
+		$content->{$verb} = $id;
+		$action = 'delete' unless $action eq 'add';
+		$method = "$type.$action" . 'Favorite';
+	} elsif ($type eq 'track') {
 		$content->{IDS} = [ $id ];
 		$action = 'remove' unless $action eq 'add';
-		$method = "song.$action" . 'Favorites';			
+		$method = "song.$action" . 'Favorites';
 	}
-	
-	main::INFOLOG && $log->is_info && $log->info("updating favorites ($action) with $method", Data::Dump::dump($content));	
-	$self->gwCall( $cb, { 
+
+	main::INFOLOG && $log->is_info && $log->info("updating favorites ($action) with $method", Data::Dump::dump($content));
+	$self->gwCall( $cb, {
 		method => $method,
 	}, $content );
 }
@@ -678,10 +708,10 @@ sub updatePlaylist {
 	# mark that playlist as need to be refreshed. After the DEFAULT_TTL
 	# the _get will also have forgotten it, no need to go further
 	$cache->set('deezer_playlist_refresh_' . $id, DEFAULT_TTL);
-	
+
 	main::INFOLOG && $log->is_info && $log->info("update playlist $id ($action) with $trackId");
-	
-	$self->gwCall( $cb, { 
+
+	$self->gwCall( $cb, {
 		method => $action eq 'add' ? 'playlist.addSongs' : 'playlist.deleteSongs',
 	}, {
 		offset => -1,
@@ -692,10 +722,10 @@ sub updatePlaylist {
 
 sub dislike {
 	my ($self, $cb, $type, $id) = @_;
-	
-	$self->gwCall( $cb, { 
+
+	$self->gwCall( $cb, {
 		method => 'favorite_dislike.add',
-	}, {	
+	}, {
 		ID => $id,
 		TYPE => $type eq 'track' ? 'song' : 'artist',
 		CTX => {
@@ -707,8 +737,8 @@ sub dislike {
 
 sub listened {
 	my ($self, $id) = @_;
-	
-	$self->gwCall( sub { }, { 
+
+	$self->gwCall( sub { }, {
 		method => 'log.listen',
 	}, {
 		params => {
@@ -724,7 +754,7 @@ sub listened {
 
 sub getTrackUrl {
 	my ($self, $cb, $ids, $params) = @_;
-	
+
 	$self->gwCall( sub {
 		my ($result, $context) = @_;
 		my (@trackTokens, @trackIds);
@@ -748,13 +778,13 @@ sub getTrackUrl {
 
 sub getEpisodesUrl {
 	my ($self, $cb, $id) = @_;
-	
+
 	$self->gwCall( sub {
 		my $result = shift;
 
 		$result = $result->{results} if $result;
 		$cb->($result || []);
-	}, {	
+	}, {
 		method => 'episode.getData',
 	}, {
 		episode_id => $id,
@@ -785,10 +815,10 @@ sub _getProviders {
 		cipher => 'BF_CBC_STRIPE',
 		format => 'FLAC',
 	} if ($quality eq 'LOSSLESS');
-	
+
 	unshift @$formats,
 		{ cipher => 'BF_CBC_STRIPE', format => 'FLAC_24' },
-		{ cipher => 'BF_CBC_STRIPE', format => 'FLAC' } 
+		{ cipher => 'BF_CBC_STRIPE', format => 'FLAC' }
 	if ($quality eq 'HIRES');
 
 	my $content = encode_json( {
@@ -835,7 +865,7 @@ sub _getProviders {
 sub gwCall {
 	my ($self, $cb, $args, $content) = @_;
 	my $context = $contexts{$self->userId};
-	
+
 	# we need to acquire an SID
 	return $self->_ajax( sub {
 		my $result = shift;
@@ -845,7 +875,7 @@ sub gwCall {
 		# $context->{expiration} = time() + $result->{results}->{USER}->{OPTIONS}->{expiration_timestamp} - $result->{results}->{USER}->{OPTIONS}->{timestamp} - 3600*24;
 		# I really don't know when these expire, but certainly not with that timestamp
 		$context->{expiration} = time() + 3600*4;
-				
+
 		main::INFOLOG && $log->is_info && $log->info("got a new session for ARL $context->{arl}");
 		$self->gwCall($cb, $args, $content);
 	}, {
@@ -853,21 +883,21 @@ sub gwCall {
 		_cookies => { arl => $context->{arl} },
 	} ) unless $context->{sid} && time() < $context->{expiration};
 
-	# we have all we need, just do the gw-api call	
+	# we have all we need, just do the gw-api call
 	main::INFOLOG && $log->is_info && $log->info("context will expire in ", $context->{expiration} - time()) if $context->{expiration};
-	
+
 	# a ttl but no cache key means we have to make one but here we hash everything
-	# as some '_' might be part of caching. This means that _ttl is cached as well... 
+	# as some '_' might be part of caching. This means that _ttl is cached as well...
 	if ($args->{_ttl} && !$args->{_cacheKey}) {
 		my $cacheKey = { %$args, %$content };
 		$cacheKey = join(':', map { $_ . $cacheKey->{$_} } sort grep { $_ !~ /^_/ } keys %$cacheKey);
 		$cacheKey .= $context->{csrf} . $context->{sid};
 		$args->{_cacheKey} = md5_hex($cacheKey);
 		main::INFOLOG && $log->is_info && $log->info("computing hashkey $args->{_cacheKey}");
-	}	
-	
-	$args = { %$args, 
-		api_token => $context->{csrf},		
+	}
+
+	$args = { %$args,
+		api_token => $context->{csrf},
 		_cookies => { sid => $context->{sid} },
 	};
 
@@ -875,7 +905,7 @@ sub gwCall {
 		$args->{_contentType} = 'application/json',
 		$content = encode_json($content);
 	}
-		
+
 	$self->_ajax( sub {
 		$cb->($_[0], $context);
 	}, $args, $content );
@@ -963,15 +993,15 @@ sub _gwPost {
 	my %headers = (
 		Cookie => join ' ', map { "$_=$cookies->{$_}" } keys %$cookies,
 	);
-	
+
 	main::INFOLOG && $log->is_info && $log->info("Using cache key '$trace'") if $cacheKey;
-	
+
 	# TEMP
 	$params->{_page} = 3;
 
 	# TODO
 	$params->{api_token} ||= 'null';
-	
+
 	my $pageSize = delete $params->{_page} || PAGE_SIZE;
 	$params->{limit} ||= DEFAULT_LIMIT;
 	my $maxLimit = 0;
@@ -979,7 +1009,7 @@ sub _gwPost {
 		$maxLimit = $params->{limit};
 		$params->{limit} = $pageSize;
 	}
-	
+
 	# TODO
 	# LMS memorizes all cookies so it can keep SID and we don't want that...
 	# but if we clean the cookie jar every time, then SID is lost and it is needed between calls. That means
@@ -1010,8 +1040,8 @@ sub _gwPost {
 
 			$cache->set($cacheKey, $result, $ttl) if $cacheKey;
 			$cb->($result);
-			
-			
+
+
 						my $response = shift;
 
 			my $result = eval { from_json($response->content) };

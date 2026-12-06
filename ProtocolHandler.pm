@@ -182,7 +182,7 @@ sub explodePlaylist {
 
 	if ($id) {
 		my $method;
-		
+
 		return $cb->( [ $url ] ) unless $type;
 
 		if ($type eq 'playlist') {
@@ -304,7 +304,7 @@ sub getNextTrack {
 			$song->pluginData('radioTracks', $ids);
 			main::INFOLOG && $log->info("acquired ", scalar @$ids, " radio tracks for $path");
 
-			return $errorCb->() unless $ids;
+			return $errorCb->() unless @$ids;
 			$class->getNextTrack($song, $successCb, $errorCb);
 		}, $path, 10 );
 	} elsif (my ($mode, $type) = getFlow($url)) {
@@ -326,12 +326,12 @@ sub getNextTrack {
 
 		main::INFOLOG && $log->info("need to fetch more flow tracks for $mode\@$type");
 		my $api = Plugins::Deezer::Plugin::getAPIHandler($client);
-		
+
 		$api->flowTracks( sub {
 			my $tracks = shift;
 			return $errorCb->("no flow track") unless $tracks && @$tracks;
 
-			main::INFOLOG && $log->info("acquired ", scalar @$tracks, " flow tracks for $type\@$mode");			
+			main::INFOLOG && $log->info("acquired ", scalar @$tracks, " flow tracks for $type\@$mode");
 			$song->pluginData('flowTracks', $tracks);
 			$class->getNextTrack($song, $successCb, $errorCb);
 		}, {
@@ -472,7 +472,7 @@ sub _parseFlac {
 =comment
 # I fail to see the real benefit of that function as I think we still need
 # to create an action menu with trackinfo command. Maybe it's useful for
-# remote CLI queries 
+# remote CLI queries
 sub trackInfoURL {
 	my ( $class, $client, $url ) = @_;
 
@@ -579,10 +579,12 @@ sub _getId {
 
 sub _getRadio{
 	my ($path) = $_[0] =~ m|deezer://(.+)\.dzr$|;
+	return if $path && $path eq 'user/me/flow';
 	return $path;
 }
 
 sub getFlow{
+	return ('user', 'n/a') if $_[0] eq 'deezer://user/me/flow.dzr';
 	my ($flow, $type) = $_[0] =~ /deezer:\/\/(genre|mood|user)(?:\:(.+))?\.flow$/;
 	return $flow ? ($flow, $type || 'n/a') : ();
 }
@@ -595,6 +597,6 @@ sub getPlayingId {
 	}
 
 	return _getId($url)
-}	
+}
 
 1;
