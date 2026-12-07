@@ -666,6 +666,7 @@ sub getPodcastEpisodes {
 sub search {
 	my ($client, $cb, $args, $params) = @_;
 
+	# Normalize search query and map 'trackmix' to a standard track search
 	$args->{search} ||= $params->{query};
 	my $isTrackMix = ($params->{type} && $params->{type} eq 'trackmix');
 	$args->{type} = $isTrackMix ? 'track' : $params->{type};
@@ -675,6 +676,7 @@ sub search {
 		my $items = shift || [];
 
 		if ($isTrackMix) {
+			# Build playable radio stream entries for each matching track
 			$items = [ map {
 				{
 					name      => $_->{title} . ' - ' . $_->{artist}->{name},
@@ -688,6 +690,7 @@ sub search {
 				}
 			} @$items ];
 		} else {
+			# Standard catalog item rendering
 			$items = [ map { renderItem($client, $_) } @$items ];
 		}
 

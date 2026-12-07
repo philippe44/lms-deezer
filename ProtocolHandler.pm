@@ -577,12 +577,14 @@ sub _getId {
 	return $id;
 }
 
+# Extract radio path (.dzr), ignoring 'user/me/flow' (empty public API) to fall back to getFlow()
 sub _getRadio{
 	my ($path) = $_[0] =~ m|deezer://(.+)\.dzr$|;
 	return if $path && $path eq 'user/me/flow';
 	return $path;
 }
 
+# Match Flow URLs (.flow) and redirect legacy 'user/me/flow.dzr' (Don't Stop The Music) to user Flow
 sub getFlow{
 	return ('user', 'n/a') if $_[0] eq 'deezer://user/me/flow.dzr';
 	my ($flow, $type) = $_[0] =~ /deezer:\/\/(genre|mood|user)(?:\:(.+))?\.flow$/;
