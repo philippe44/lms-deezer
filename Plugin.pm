@@ -27,11 +27,11 @@ my $prefs = preferences('plugin.deezer');
 
 # We need a 'play' with a URL, not a CODE in items for actions to be visible. It is because
 # xmlbrowser.html only insert a M(ore) link if there is a playlink (or nothing at all).
-# Unfortunately, then LMS forces favorite's type to be 'audio' and that prevents proper 
-# explodePlayList when browsing (not playing) favorite later (because 'audio' type don't 
+# Unfortunately, then LMS forces favorite's type to be 'audio' and that prevents proper
+# explodePlayList when browsing (not playing) favorite later (because 'audio' type don't
 # need to be 'exploded' except for playing. This is fixed in https://github.com/LMS-Community/slimserver/pull/1008
 
-# Now, if we set a 'play', then when drilling down from JSON/Jive, S::C::XMLBrowser does not 
+# Now, if we set a 'play', then when drilling down from JSON/Jive, S::C::XMLBrowser does not
 # expand to last level and does a play one level too high (it thinks it has a play). So we
 # need to either change xmlbrowser.html to adde M(ore) in all cases or we set manually all
 # the actions (play, add, insert and delete)
@@ -268,7 +268,7 @@ sub handleFeed {
 			}]
 		});
 	}
-	
+
 	my $userId = getAPIHandler($client)->userId;
 
 	my $items = [ {
@@ -318,7 +318,7 @@ sub handleFeed {
 					type => 'text',
 					name => cstring($client, $flow ? 'PLUGIN_DEEZER_FLOW_DISCOVERY' : 'PLUGIN_DEEZER_FLOW_DEFAULT'),
 				}] });
-			},	
+			},
 		},
 		],
 	},{
@@ -361,7 +361,7 @@ sub handleFeed {
 			image => 'plugins/Deezer/html/personal.png',
 			type  => 'link',
 			url   => \&getPersonal,
-		} ]		
+		} ]
 	}, {
 		name => cstring($client, 'GENRES'),
 		image => 'html/images/genres.png',
@@ -388,6 +388,12 @@ sub handleFeed {
 		image => 'html/images/search.png',
 		type => 'outline',
 		items => [ {
+			name => cstring($client, 'PLUGIN_DEEZER_SMART_RADIO'),
+			type  => 'search',
+			url   => \&search,
+			# image => 'plugins/Deezer/html/smart_radio.png',
+			passthrough => [{ type => 'trackmix' }],
+		},{
 			name => cstring($client, 'PLAYLISTS'),
 			type  => 'search',
 			url   => \&search,
@@ -411,12 +417,6 @@ sub handleFeed {
 			url   => \&search,
 			# image => 'html/images/playall.png',
 			passthrough => [{ type => 'track' }],
-		},{
-			name => cstring($client, 'PLUGIN_DEEZER_SMART_RADIO'),
-			type  => 'search',
-			url   => \&search,
-			# image => 'plugins/Deezer/html/smart_radio.png',
-			passthrough => [{ type => 'radio' }],
 		},{
 			name => cstring($client, 'PLUGIN_PODCAST'),
 			type  => 'search',
@@ -620,7 +620,7 @@ sub getPlaylist {
 
 		unshift @$items, {
 			name => cstring($client, $params->{reverse}
-				? 'PLUGIN_DEEZER_DEFAULT_ORDER' 
+				? 'PLUGIN_DEEZER_DEFAULT_ORDER'
 				: 'PLUGIN_DEEZER_NEWEST_ORDER'),
 			type => 'link',
 			url => \&getPlaylist,
@@ -666,15 +666,35 @@ sub getPodcastEpisodes {
 sub search {
 	my ($client, $cb, $args, $params) = @_;
 
+	# Normalize search query and map 'trackmix' to a standard track search
 	$args->{search} ||= $params->{query};
-	$args->{type} = $params->{type};
+	my $isTrackMix = ($params->{type} && $params->{type} eq 'trackmix');
+	$args->{type} = $isTrackMix ? 'track' : $params->{type};
 	$args->{strict} = $params->{strict} || 'off';
 
 	getAPIHandler($client)->search(sub {
-		my $items = shift;
-		$items = [ map { renderItem($client, $_) } @$items ] if $items;
+		my $items = shift || [];
 
-		$cb->( { items => $items || [] } );
+		if ($isTrackMix) {
+			# Build playable radio stream entries for each matching track
+			$items = [ map {
+				{
+					name      => $_->{title} . ' - ' . $_->{artist}->{name},
+					line1     => $_->{title},
+					line2     => $_->{artist}->{name},
+					on_select => 'play',
+					type      => 'audio',
+					url       => "deezer://track/$_->{id}/radio.dzr",
+					play      => "deezer://track/$_->{id}/radio.dzr",
+					image     => $_->{cover},
+				}
+			} @$items ];
+		} else {
+			# Standard catalog item rendering
+			$items = [ map { renderItem($client, $_) } @$items ];
+		}
+
+		$cb->( { items => $items } );
 	}, $args);
 
 }
@@ -1071,7 +1091,7 @@ sub _makeAction {
 	return {
 		command => ['deezer_browse', 'playlist', $action],
 		fixedParams => {
-			type => $type, 
+			type => $type,
 			id => $id,
 		},
 	};
